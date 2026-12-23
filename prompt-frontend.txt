@@ -1,0 +1,24 @@
+Vamos a planear la construcción del frontend. Este estará hecho con React y Typescript:
+
+-  Debemos contar con una página principal con una breve descripción de dos o tres líneas máximo de qué es la plataforma, y con una descripción breve de cada modo de envío de frames. Debe contener un enlace a la página de detección, en la que enviaremos los datos sacados de la cámara del usuario
+
+-  En la página de detección, el usuario contará con 3 botones. Al pulsar sobre uno se elegirá 
+el modo de envío de información correspondiente. Deben tener un tooltip pequeño al pasar el ratón 
+que explique de forma resumida el modo de envío. Al elegir un modo el botón cambiará de color, y 
+volverá a su color normal al seleccionarse otro. Bajo estos 3 botones habrá otros 2 botones: 
+Una en el que pondrá Start, iniciará la conexión al websocket indicado según 
+el modo escogido por el usuario, y otro en el que pondrá End, 
+que cerrará la conexión webSocket (Este último sólo será visible al empezar la conexión, y dejará de 
+serlo una vez acabe)
+
+-- En el modo uno el vídeo se enviará al pulsar el botón End, y a posteriori se cerrará la conexión
+
+-- En el modo stream, se enviará el trozo de vídeo cada x tiempo, que será indicado en frames por el usuario en un campo de input bajo los botones de elección de modo antes de iniciar la conexión, sólo cuando se escoja el modo stream. Tendrá un valor por defecto x=120 (120 frames)
+
+-- En el modo detección, se pretende utilizar un modelo de ML público e importable para detectar un aspecto de la foto (Puedes sugerir ideas de modelos de estas características cuando pasemos a las dudas), una vez se detecte la característica deseada, se enviará el frame y la detección a Backend
+
+en estos dos últimos casos la conexión se cierra al pulsar el botón End
+
+-- Por último, en la página de detección debe mostarse un canvas que se vaya actualizando con los frames captados en cámara
+
+Recuerda preguntar todas las dudas y ambiguedades, no tomes ninguna decisión por tu cuenta

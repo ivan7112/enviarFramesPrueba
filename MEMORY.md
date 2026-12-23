@@ -6,28 +6,32 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas. Si algo no aporta o es
 
 - Backend operativo en `backend/`: Fastify 5, TypeScript ESM estricto, Mongoose 9 y MongoDB en `127.0.0.1:27020` (base `frames_test`).
 - WebSocket: `/ws/video`, `/ws/stream`, `/ws/detections`. HTTP GET: `/api/video/latest`, `/api/stream/latest`, `/api/detections/latest`.
-- Verificado con `npm run typecheck`, `npm test` (4 archivos, 19 tests), `npm run build` y arranque real en `127.0.0.1:3000`.
-- Frontend React/TS pendiente.
+- Frontend operativo en `frontend/`: Vite 8 + React 19 + TypeScript 7 + MUI 9 (tema oscuro) + React Router 7 + `@mediapipe/tasks-vision` 1.5; interfaz en inglés salvo Start/End.
+- Rutas `/` y `/detection`. Modos: Full video (un WebM al pulsar End), Stream (clips WebM independientes; Frames per chunk 1–3600, 120 por defecto), Detection (MediaPipe, 1 mano, umbral 0.50, inferencia cada 200 ms, JSON `{gesture, confidence, handedness}` + JPEG 0.70 con overlay).
+- Variables `VITE_API_URL` y `VITE_WS_URL` (por defecto `http://127.0.0.1:3000` y `ws://127.0.0.1:3000`). Recursos locales en `frontend/public/mediapipe/wasm/vision_wasm_internal.{js,wasm}` y `frontend/public/models/gesture_recognizer.task` (md5 `4dbf485c473207651100a1895343f35a`).
+- Verificado con `npm run typecheck`, `npm run build` (dist 23 MB; aviso de chunk > 500 kB), `npm run preview` y E2E temporal headless con cámara simulada (tres modos, gestos, Get Last Record, 204, errores, caída del backend y fallback WebM). Falta prueba con cámara real en Chrome, Edge y Firefox.
 
 ## Decisiones y por qué
 
-- Modo 1: un WebM binario completo por conexión; solo un vídeo guardado por conexión y reintento permitido si falla antes de guardar.
-- Modo 2: trozos WebM independientes con el intervalo que marca el frontend; el GET devuelve el último trozo, no el vídeo reconstruido. Fin con `{"type":"end"}` y respuesta `{"type":"ended"}`.
-- Modo 3: objeto JSON libre (máximo 1 MiB) seguido de JPEG binario, en parejas consecutivas; un error descarta la pareja pendiente.
-- Respuestas WebSocket: `saved` con `id` y `receivedAt`, o `error` con código; el cliente cierra el socket. Un binario de más de 15 MiB cierra con código `1009`.
-- GET globales en JSON con base64, `204` si la colección está vacía; orden por `receivedAt` del servidor y `_id`; retención de los 20 más recientes por colección.
-- Sin autenticación y con CORS abierto. Solo se valida la firma WebM/JPEG, no que el contenido sea reproducible.
-- Los tests usan MongoDB real y vacían `frames_test`; no guardar allí datos que se quieran conservar.
+- Stream usa un `MediaRecorder` nuevo por clip para que cada trozo sea reproducible por sí solo; los envíos se encolan sin bloquear la grabación; End vuelca el clip, espera acuses, envía `end` y espera `ended`. El backend no se modificó.
+- Modo 1 y 2 graban `canvas.captureStream` (VP9 → VP8 → `video/webm`); fps de `track.getSettings().frameRate` o 30.
+- Detection carga el modelo al seleccionar el modo (caché, indicador, Retry, GPU → CPU). El modelo recibe el vídeo sin espejo; canvas y JPEG van en espejo con esqueleto y etiqueta; `handedness` es la del modelo. End no envía mensaje de fin.
+- Cualquier error detiene la sesión, limpia cámara/canvas/socket y vuelve a reposo sin reconexión; esperas de 10 s; binarios > 15 MiB rechazados en cliente.
+- Get Last Record conserva el resultado al cambiar de modo o iniciar sesión; un error muestra Alert y conserva el anterior; 204 limpia y avisa sin canvas; WebM no decodificable muestra aviso, tamaño, fecha y descarga; Detection pinta JPEG y panel de datos.
+- No se tocaron backend, `AGENTS.md` ni `.gitignore` (ya ignora `node_modules/` y `dist/`). `frontend/README.md` incluye setup, regeneración de recursos y checklist manual.
 
 ## Aprendizaje y errores a evitar
 
-- Límite BSON de 16 MiB: 1 MiB de JSON más 15 MiB de fotograma pueden no caber juntos y devolver `STORAGE_ERROR`.
-- El primer trozo WebM necesita firma EBML; los posteriores no, porque `MediaRecorder` no repite la cabecera.
-- En Mongoose, `Mixed` con `minimize: false` conserva los objetos vacíos del JSON de detección.
-- `npm test` vacía las colecciones de `frames_test` antes y después de las pruebas.
+- MUI 9: `Stack` ya no acepta `alignItems` como prop directo; usar `sx={{ alignItems: ... }}`. Un `Tooltip` interactivo puede tapar botones cercanos; `disableInteractive`.
+- MediaPipe 1.5: `FilesetResolver.forVisionTasks("/mediapipe/wasm")` carga `vision_wasm_internal.{js,wasm}`; `recognizeForVideo` es síncrono y exige timestamps crecientes.
+- `innerText` aplica `text-transform: uppercase`; en comprobaciones usar minúsculas.
+- Chromium headless del entorno necesita `libnspr4`, `libnss3` y `libasound2t64` (extraídas en `/tmp/opencode/chrome-libs`); la cámara simulada con `--use-file-for-fake-video-capture` usa Y4M.
+- Playwright `framesent` no muestra los binarios del WebSocket de Chromium; verificar las parejas JSON+JPEG en el backend/MongoDB.
+- `pkill -f` puede matarse a sí mismo si el patrón aparece en la línea de comandos del shell; anclar con `^node dist/server\.js`.
+- Los tests del backend vacían `frames_test`; no guardar allí datos duraderos.
 
 ## Próximos pasos
 
-- Crear el frontend React/TS y probar los tres modos con la cámara real.
-- Valorar S3 si los vídeos del modo 1 deben superar los 15 MiB.
-
+- Probar con cámara real en Chrome, Edge y Firefox de escritorio siguiendo el checklist de `frontend/README.md`.
+- Valorar code-splitting si molesta el aviso de tamaño del bundle y S3 si Full video debe superar los 15 MiB.
+- Actualizar la frase obsoleta del README del backend sobre el último trozo del modo 2 (requiere autorización).
