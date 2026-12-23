@@ -1,0 +1,3 @@
+# LOG.md - Registro de cambios realizados
+
+Debe crearse una sección con ## Que indique el nombre de la tarea realizada, y que en esta se indiquen los pasos realizados para haberla completado en ### Pasos, y el por que de las decisiones tomadas en ### Decisiones. Incluir una tercera sección ### Resumen Ejecutivo para incluir en las PR de github, de dos o tres líneas máximo . Ignorar bloques ## anteriores
