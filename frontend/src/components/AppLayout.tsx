@@ -1,58 +1,133 @@
-import { AppBar, Box, Button, Container, Toolbar, Typography } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 import { Link as RouterLink, Outlet, useLocation } from "react-router-dom";
+import { palette } from "../theme";
+
+interface NavItem {
+  label: string;
+  to: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: "Home", to: "/" },
+  { label: "Detection", to: "/detection" },
+];
+
+function ViewfinderMark() {
+  return (
+    <Box
+      aria-hidden="true"
+      sx={{
+        width: 22,
+        height: 18,
+        border: `1.5px solid ${palette.ink}`,
+        borderRadius: "2px",
+        position: "relative",
+        flexShrink: 0,
+        "&::after": {
+          content: '""',
+          position: "absolute",
+          inset: "4px",
+          borderRadius: "1px",
+          background: palette.ink,
+          opacity: 0.9,
+        },
+      }}
+    />
+  );
+}
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const isHome = pathname === "/";
-  const isDetection = pathname === "/detection";
 
   return (
     <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <AppBar
-        position="sticky"
-        elevation={0}
+      <Box
+        component="header"
         sx={{
-          bgcolor: "rgba(11, 16, 32, 0.88)",
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+          bgcolor: "rgba(20, 20, 19, 0.86)",
           backdropFilter: "blur(12px)",
-          borderBottom: 1,
-          borderColor: "divider",
+          borderBottom: `1px solid ${palette.line}`,
         }}
       >
-        <Toolbar sx={{ gap: 1.5 }}>
-          <Typography
-            component={RouterLink}
-            to="/"
-            variant="h6"
+        <Container maxWidth="lg">
+          <Box
             sx={{
-              flexGrow: 1,
-              color: "text.primary",
-              textDecoration: "none",
-              fontWeight: 700,
-              letterSpacing: "-0.02em",
+              height: 60,
+              display: "flex",
+              alignItems: "center",
+              gap: 3,
             }}
           >
-            Frame Streaming Lab
-          </Typography>
-          <Button
-            component={RouterLink}
-            to="/"
-            size="small"
-            variant={isHome ? "contained" : "text"}
-            color={isHome ? "primary" : "inherit"}
-          >
-            Home
-          </Button>
-          <Button
-            component={RouterLink}
-            to="/detection"
-            size="small"
-            variant={isDetection ? "contained" : "text"}
-            color={isDetection ? "primary" : "inherit"}
-          >
-            Detection
-          </Button>
-        </Toolbar>
-      </AppBar>
+            <Box
+              component={RouterLink}
+              to="/"
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 1.25,
+                color: "text.primary",
+                textDecoration: "none",
+                mr: "auto",
+                minWidth: 0,
+              }}
+            >
+              <ViewfinderMark />
+              <Typography
+                component="span"
+                sx={{
+                  fontWeight: 650,
+                  fontSize: "1rem",
+                  letterSpacing: "-0.015em",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                Frame Streaming Lab
+              </Typography>
+            </Box>
+
+            <Box
+              component="nav"
+              aria-label="Main"
+              sx={{ display: "flex", alignItems: "stretch", gap: 0.5, height: 60 }}
+            >
+              {NAV_ITEMS.map((item) => {
+                const active =
+                  item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                return (
+                  <Box
+                    key={item.to}
+                    component={RouterLink}
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    sx={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      px: 1.5,
+                      color: active ? "text.primary" : "text.secondary",
+                      textDecoration: "none",
+                      fontSize: "0.9rem",
+                      fontWeight: 500,
+                      borderBottom: "2px solid",
+                      borderColor: active ? palette.ink : "transparent",
+                      transition: "color 120ms ease, border-color 120ms ease",
+                      "&:hover": {
+                        color: "text.primary",
+                      },
+                    }}
+                  >
+                    {item.label}
+                  </Box>
+                );
+              })}
+            </Box>
+          </Box>
+        </Container>
+      </Box>
 
       <Container component="main" maxWidth="lg" sx={{ flexGrow: 1, py: { xs: 4, md: 6 } }}>
         <Outlet />

@@ -7,6 +7,7 @@ SPA en React + TypeScript que captura la cámara, dibuja la vista previa en un c
 - Vite 8 + React 19 + TypeScript 7 estricto (ESM) con npm.
 - React Router 7, MUI 9 (tema oscuro, Emotion) y `@mui/icons-material`.
 - `@mediapipe/tasks-vision` 1.5.0 para el reconocimiento de gestos.
+- Fuentes self-hosted con `@fontsource-variable/archivo` (interfaz) y `@fontsource/ibm-plex-mono` (lecturas y datos).
 - Sin tests automatizados de frontend: la verificación es `npm run typecheck`, `npm run build`, arranque/preview y el checklist manual de abajo.
 
 ## Requisitos y puesta en marcha
@@ -41,9 +42,9 @@ Vite las inyecta en tiempo de compilación/arranque del servidor de desarrollo: 
 
 ## Rutas y navegación
 
-- `/`: título *Camera-to-backend streaming, three ways.*, introducción, descripción de los tres modos y botón **Open Detection**.
-- `/detection`: selector de modo, controles de sesión, canvas de vista previa, estado y botón **Get Last Record**.
-- Barra superior con **Home** y **Detection**; el enlace activo se muestra como botón `contained`. Cualquier ruta desconocida redirige a `/`.
+- `/`: título *Camera-to-backend streaming, three ways.*, introducción, panel con la tira de señal de los tres modos, descripciones y botón **Open Detection**.
+- `/detection`: puesto de trabajo en dos columnas (selector de modo y controles a la izquierda; monitor de vista previa y lecturas de estado a la derecha; apilado en móvil) y botón **Get Last Record** en la sección del último registro.
+- Barra superior con **Home** y **Detection**; el enlace activo se marca con subrayado. Cualquier ruta desconocida redirige a `/`.
 
 ## Recursos locales de MediaPipe
 
@@ -87,11 +88,11 @@ md5sum public/models/gesture_recognizer.task
 - El resultado se conserva al cambiar de modo o iniciar una sesión hasta la siguiente consulta. Un error de red o del backend muestra un `Alert` y conserva el resultado anterior.
 - `204`: se limpia el resultado y se muestra un aviso sin canvas.
 - **Full video / Stream:** el WebM en base64 se convierte en `Blob` y se reproduce en bucle en un canvas mediante un `<video>` oculto. Si no se puede decodificar en 5 s o falla la reproducción (por ejemplo, un clip no reproducible), se muestra un aviso, el tamaño, la fecha y un enlace de descarga `.webm` sin canvas.
-- **Detection:** el JPEG se dibuja en un canvas y debajo se muestra un panel con gesto, confianza (porcentaje y valor), lateralidad y fecha de recepción.
+- **Detection:** el JPEG se dibuja en un canvas y a su lado (debajo en móvil) se muestra un panel con gesto, confianza (porcentaje y valor), lateralidad y fecha de recepción.
 
 ## Estructura de `src/`
 
-- `main.tsx`, `App.tsx`, `theme.ts`, `config.ts`: arranque, rutas, tema MUI y URLs.
+- `main.tsx`, `App.tsx`, `theme.ts`, `config.ts`: arranque, rutas, tokens del tema MUI (paleta, tipografía, overrides) y URLs.
 - `types/backend.ts`: mensajes del backend, errores traducidos a inglés y rutas.
 - `lib/cameraCanvas.ts`: apertura de cámara, recorte/espejo, preview con `requestAnimationFrame`, captura del canvas y JPEG.
 - `lib/clipRecorder.ts`: `FullVideoRecorder` y `ClipRecorder`.
@@ -100,7 +101,7 @@ md5sum public/models/gesture_recognizer.task
 - `lib/monitoringSession.ts`: máquina de estados y flujos de los tres modos, cola de envíos y limpieza.
 - `lib/lastRecord.ts` y `hooks/useLastRecord.ts`: GET, decodificación base64 y estado del último registro.
 - `hooks/useMonitoringSession.ts`: integración de la sesión con React.
-- `components/`: `AppLayout`, `ModeSelector`, `SessionStatus`, `LastRecordPanel`.
+- `components/`: `AppLayout`, `ModeSelector`, `SessionStatus`, `LastRecordPanel`, `SignalDiagram`.
 - `pages/`: `HomePage`, `DetectionPage`.
 
 ## Limitaciones y notas
@@ -119,8 +120,8 @@ md5sum public/models/gesture_recognizer.task
 Con MongoDB y el backend arrancados (`cd backend && npm start`) y el frontend en `npm run dev` o `npm run preview`:
 
 1. **Home:** `/` muestra el título, la introducción, las descripciones de los tres modos y el botón **Open Detection**; en la barra superior **Home** está resaltado. Navegar a `/detection` y comprobar que se resalta **Detection** y que el botón de volver a Home funciona.
-2. **Controles iniciales:** sin modo, **Start** está desactivado y **End** no aparece; el input **Frames per chunk** no se muestra. Pasar el ratón por los tres botones y comprobar sus tooltips.
-3. **Modos e input:** al seleccionar un modo pasa a `contained` y los demás a `outlined`. **Frames per chunk** solo aparece en Stream, con valor 120. Probar `0`, `3601`, decimales, vacío y texto: **Start** se desactiva y se muestra el mensaje de error; con `1` o `3600` se activa. El valor se conserva al cambiar de modo.
+2. **Controles iniciales:** sin modo, **Start** está desactivado y **End** no aparece; el input **Frames per chunk** no se muestra. Cada opción de modo muestra su descripción bajo el nombre.
+3. **Modos e input:** al seleccionar un modo, su fila queda resaltada con el indicador relleno y los demás atenuados. **Frames per chunk** solo aparece en Stream, con valor 120. Probar `0`, `3601`, decimales, vacío y texto: **Start** se desactiva y se muestra el mensaje de error; con `1` o `3600` se activa. El valor se conserva al cambiar de modo.
 4. **Carga del modelo:** al elegir Detection aparece el indicador de carga y **Start** sigue desactivado hasta que termina (~1 s con los recursos locales). Con la pestaña Network abierta, comprobar que `gesture_recognizer.task` y `vision_wasm_internal.wasm` se sirven desde el propio frontend. Para probar **Retry**, renombrar temporalmente `public/models/gesture_recognizer.task` (o cortar la red), seleccionar Detection, ver el Alert con **Retry**, restaurar el archivo y pulsar **Retry**.
 5. **Full video:** seleccionar Full video, pulsar **Start**, permitir la cámara. Se ve el canvas en espejo; **Start** desaparece, **End** aparece y los modos quedan bloqueados. Moverse delante de la cámara, esperar unos segundos y pulsar **End**. **End** queda desactivado mientras finaliza; después vuelve **Start**, el canvas se oculta, el contador suma 1, se ve fecha e ID del último acuse y no hay errores. En MongoDB (`frames_test.videos`) hay un documento WebM; con **Get Last Record** se reproduce en bucle en el canvas.
 6. **Stream:** seleccionar Stream, poner `Frames per chunk` en 60 (o 30) y pulsar **Start**. El contador sube periódicamente y cada clip llega como documento independiente a `frames_test.stream_chunks`. Pulsar **End** y comprobar que el último clip se envía y se reproduce en bucle con **Get Last Record** (sin aviso de fallo).

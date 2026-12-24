@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import {
   Alert,
   Box,
@@ -10,11 +11,20 @@ import {
 } from "@mui/material";
 import { formatBytes, formatReceivedAt } from "../lib/lastRecord";
 import type { LastRecord } from "../lib/lastRecord";
+import { monoFontFamily, palette } from "../theme";
 
 type VideoRecord = Extract<LastRecord, { kind: "video" }>;
 type DetectionRecord = Extract<LastRecord, { kind: "detection" }>;
 
 const PREVIEW_TIMEOUT_MS = 5000;
+
+const previewCanvasStyle: CSSProperties = {
+  width: "100%",
+  height: "auto",
+  borderRadius: 4,
+  background: "#0c0c0b",
+  border: `1px solid ${palette.line}`,
+};
 
 interface LastRecordPanelProps {
   record: LastRecord | null;
@@ -27,7 +37,7 @@ export function LastRecordPanel({ record }: LastRecordPanelProps) {
 
   if (record.kind === "empty") {
     return (
-      <Alert severity="info" sx={{ mt: 2 }}>
+      <Alert severity="info" sx={{ mt: 2.5 }}>
         No saved records found for this mode yet.
       </Alert>
     );
@@ -37,14 +47,14 @@ export function LastRecordPanel({ record }: LastRecordPanelProps) {
 
   if (record.kind === "video") {
     return (
-      <Box sx={{ mt: 2 }}>
+      <Box sx={{ mt: 2.5 }}>
         <VideoRecordPreview key={recordKey} record={record} />
       </Box>
     );
   }
 
   return (
-    <Box sx={{ mt: 2 }}>
+    <Box sx={{ mt: 2.5 }}>
       <DetectionRecordPreview key={recordKey} record={record} />
     </Box>
   );
@@ -167,7 +177,7 @@ function VideoRecordPreview({ record }: { record: VideoRecord }) {
 
       {status === "loading" && (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", py: 2 }}>
-          <CircularProgress size={20} />
+          <CircularProgress size={16} thickness={5} />
           <Typography variant="body2" color="text.secondary">
             Loading saved video…
           </Typography>
@@ -188,22 +198,26 @@ function VideoRecordPreview({ record }: { record: VideoRecord }) {
         height={720}
         aria-label="Last saved video"
         style={{
+          ...previewCanvasStyle,
           display: status === "ready" ? "block" : "none",
-          width: "100%",
-          height: "auto",
-          borderRadius: 10,
-          background: "#000",
-          border: "1px solid rgba(148, 163, 184, 0.24)",
+          maxWidth: 760,
         }}
       />
 
       {status === "fallback" && (
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
-            <Typography variant="body2">Size: {formatBytes(record.sizeBytes)}</Typography>
-            <Typography variant="body2">
-              Received: {formatReceivedAt(record.receivedAt)}
-            </Typography>
+        <Paper variant="outlined" sx={{ p: 2.5, maxWidth: 760 }}>
+          <Stack spacing={2} sx={{ alignItems: "flex-start" }}>
+            <Box
+              sx={{
+                display: "grid",
+                gap: 2,
+                width: "100%",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+              }}
+            >
+              <DataField label="Size" value={formatBytes(record.sizeBytes)} />
+              <DataField label="Received" value={formatReceivedAt(record.receivedAt)} />
+            </Box>
             {downloadUrl !== null && (
               <Button
                 component="a"
@@ -246,11 +260,23 @@ interface DataFieldProps {
 
 function DataField({ label, value }: DataFieldProps) {
   return (
-    <Box>
-      <Typography variant="overline" color="text.secondary">
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        component="span"
+        sx={{ display: "block", fontSize: "0.75rem", color: "text.secondary", mb: 0.25 }}
+      >
         {label}
       </Typography>
-      <Typography variant="body1" sx={{ overflowWrap: "anywhere" }}>
+      <Typography
+        component="span"
+        sx={{
+          display: "block",
+          fontFamily: monoFontFamily,
+          fontSize: "0.875rem",
+          lineHeight: 1.5,
+          overflowWrap: "anywhere",
+        }}
+      >
         {value}
       </Typography>
     </Box>
@@ -312,42 +338,46 @@ function DetectionRecordPreview({ record }: { record: DetectionRecord }) {
       : "—";
 
   return (
-    <Box>
-      {status === "loading" && (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", py: 2 }}>
-          <CircularProgress size={20} />
-          <Typography variant="body2" color="text.secondary">
-            Loading saved frame…
-          </Typography>
-        </Stack>
-      )}
+    <Box
+      sx={{
+        display: "grid",
+        gap: 2.5,
+        gridTemplateColumns: { xs: "1fr", md: "minmax(0, 7fr) minmax(0, 5fr)" },
+        alignItems: "start",
+      }}
+    >
+      <Box>
+        {status === "loading" && (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", py: 2 }}>
+            <CircularProgress size={16} thickness={5} />
+            <Typography variant="body2" color="text.secondary">
+              Loading saved frame…
+            </Typography>
+          </Stack>
+        )}
 
-      {status === "error" && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          The saved frame could not be decoded.
-        </Alert>
-      )}
+        {status === "error" && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            The saved frame could not be decoded.
+          </Alert>
+        )}
 
-      <canvas
-        ref={canvasRef}
-        width={1280}
-        height={720}
-        aria-label="Last saved detection frame"
-        style={{
-          display: status === "ready" ? "block" : "none",
-          width: "100%",
-          height: "auto",
-          borderRadius: 10,
-          background: "#000",
-          border: "1px solid rgba(148, 163, 184, 0.24)",
-        }}
-      />
+        <canvas
+          ref={canvasRef}
+          width={1280}
+          height={720}
+          aria-label="Last saved detection frame"
+          style={{
+            ...previewCanvasStyle,
+            display: status === "ready" ? "block" : "none",
+          }}
+        />
+      </Box>
 
-      <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2.5, backgroundColor: "transparent" }}>
         <Typography
-          variant="subtitle2"
-          color="text.secondary"
-          sx={{ mb: 1.5, textTransform: "uppercase", letterSpacing: "0.08em" }}
+          component="h3"
+          sx={{ fontSize: "0.75rem", color: "text.secondary", mb: 2 }}
         >
           Saved detection
         </Typography>
@@ -355,10 +385,7 @@ function DetectionRecordPreview({ record }: { record: DetectionRecord }) {
           sx={{
             display: "grid",
             gap: 2,
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              sm: "repeat(4, minmax(0, 1fr))",
-            },
+            gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))" },
           }}
         >
           <DataField label="Gesture" value={gesture} />

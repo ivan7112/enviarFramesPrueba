@@ -89,3 +89,35 @@ Backend Fastify en TypeScript con WebSocket y MongoDB para recibir los tres modo
 ### Resumen Ejecutivo
 
 Frontend React y TypeScript para capturar la cámara, mostrar la vista previa en un canvas en espejo y enviar frames por WebSocket al backend en tres modos: vídeo completo, clips WebM independientes por intervalos y detección de gestos con MediaPipe. Incluye pantalla de inicio, controles de sesión, estado con acuses y errores, y consulta del último registro guardado con reproducción en bucle o panel de detección.
+
+## Frontend: renovación estética "mesa de señal"
+
+**Estado:** completado y verificado (typecheck, build, preview y revisión visual headless).
+
+### Pasos
+
+1. Se instalaron `@fontsource-variable/archivo` e `@fontsource/ibm-plex-mono` por npm y se importaron en `main.tsx` (Archivo para interfaz, Plex Mono para lecturas).
+2. Se reescribió `theme.ts` con la paleta "mesa de señal" (chasis `#141413`, panel `#1c1c1a`, línea `#2e2c28`, tinta `#f1ede4`, apagado `#a39f93`; rojo, verde y ámbar solo para estados), primario tinta sobre chasis, radios de 4px, foco visible, `prefers-reduced-motion` y overrides de `Paper`, `Button` (variantes), `OutlinedInput`, `Tooltip` y `Alert`.
+3. Se rediseñó `AppLayout` con marca de visor, barra de 60px y navegación con subrayado en lugar de botones contenidos.
+4. Se creó `SignalDiagram` (SVG de la traza de envío por modo) y se rehízo `HomePage`: hero asimétrico, panel "Sending pattern" con las tres trazas y sección de modos en columnas separadas por filetes, sin tarjetas idénticas.
+5. Se rehízo `ModeSelector` como filas seleccionables con icono, nombre, descripción visible e indicador tipo radio, manteniendo `aria-pressed` y el bloqueo durante la sesión; se eliminaron los tooltips.
+6. Se reorganizó `DetectionPage` en dos columnas (controles a la izquierda; monitor con esquinas de visor, estado "Camera off" en reposo y `SessionStatus` debajo) y se movió **Get Last Record** a la cabecera de la sección "Last saved record".
+7. Se actualizaron `SessionStatus` (franja de lecturas con LED de estado animado, contadores y fecha/ID en mono) y `LastRecordPanel` (vista y panel de detección lado a lado en escritorio, campos en mono, respaldo WebM con rejilla de datos y descarga).
+8. Se actualizó `frontend/README.md` (fuentes, rutas, estructura y checklist) y se anotaron `MEMORY.md` y `LOG.md`.
+
+### Decisiones
+
+- **Identidad:** estética de banco de pruebas de vídeo; el cromo es monocromo y el color solo codifica estado (grabando, guardado, aviso), evitando el patrón "oscuro + acento de marca".
+- **Tipografía:** Archivo Variable para titulares/UI e IBM Plex Mono solo en IDs, fechas, contadores y valores; se retiraron las etiquetas `overline` en mayúsculas.
+- **Selección de modo:** descripción siempre visible en cada fila; se pierde el tooltip pero se gana descubribilidad y accesibilidad táctil.
+- **Alcance:** sin cambios en lógica (`hooks/`, `lib/`, `types/`) ni en el texto funcional en inglés; solo tema, componentes de presentación, dependencias de fuentes y documentación.
+
+### Verificación
+
+- `npm run typecheck`: correcto.
+- `npm run build`: correcto; bundle ~696 KB (mismo aviso de chunk > 500 kB) y fuentes emitidas en `dist/assets`.
+- `npm run preview` + Playwright/Chromium headless (perfil temporal en `/tmp/opencode`): capturas de `/` y `/detection` a 1440 y 390 px sin errores de consola; fuente aplicada `"Archivo Variable"`; **Start** desactivado sin modo y activado tras elegir Stream; con cámara simulada y backend parado, el error aparece dentro de la franja de estado y se vuelve a reposo conservando el modo seleccionado.
+
+### Resumen Ejecutivo
+
+Renovación visual del frontend con identidad de mesa de señal: tema grafito monocromo con color solo para estados, fuentes Archivo e IBM Plex Mono self-hosted, home asimétrica con tira de señal SVG por modo, selector de modos con descripciones visibles y Detection en dos columnas con monitor, franja de lecturas y último registro en rejilla. Sin cambios de comportamiento.
